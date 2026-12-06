@@ -16,7 +16,7 @@ import { openSupportWhatsApp } from "@/lib/open-support-whatsapp";
 
 function initials(fullName: string) {
   const parts = fullName.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "G";
+  if (parts.length === 0) return "B";
   if (parts.length === 1) return parts[0].slice(0, 1).toUpperCase();
   return `${parts[0].slice(0, 1)}${parts[1].slice(0, 1)}`.toUpperCase();
 }
@@ -34,13 +34,10 @@ export function BusinessProfileScreen() {
   const insets = useSafeAreaInsets();
   const { user, signOut } = useSession();
 
-  const hostName =
-    `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim() || "Host";
-  const avatar = initials(hostName);
+  const businessName =
+    `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim() || "Your business";
+  const avatar = initials(businessName);
   const orgCode = useMemo(() => orgCodeFromUserId(user?._id), [user?._id]);
-
-  const comingSoon = (label: string) => () =>
-    Alert.alert(label, "This will be available in a future update.");
 
   const confirmLogout = () =>
     Alert.alert(
@@ -73,7 +70,7 @@ export function BusinessProfileScreen() {
           <View style={styles.avatarWrap}>
             <Text style={styles.avatarLabel}>{avatar}</Text>
           </View>
-          <Text style={styles.userName}>{hostName}</Text>
+          <Text style={styles.userName}>{businessName}</Text>
           <Text style={styles.userSub}>Business owner · {orgCode}</Text>
         </View>
 
@@ -87,31 +84,59 @@ export function BusinessProfileScreen() {
           />
         </ProfileSettingsCard>
 
-        <ProfileSectionTitle label="Business tools" />
+        <ProfileSectionTitle label="Business profile" />
         <ProfileSettingsCard>
           <ProfileSettingsRow
-            label="Business Profile"
-            subtitle="Manage your business profile"
-            icon="group-add"
-            onPress={comingSoon("Manage staff")}
+            label="Details"
+            subtitle="Name, logo, contact and delivery"
+            icon="store"
+            onPress={() => router.push("/(business)/profile/details")}
           />
           <ProfileSettingsRow
-            label="Manage Co-Hosts"
-            subtitle="Invite Co-Hosts to your organization"
-            icon="group-add"
-            onPress={() => router.push("/(business)/cohosts")}
+            label="Bank details"
+            subtitle="Payout account and UPI"
+            icon="account-balance"
+            onPress={() => router.push("/(business)/profile/bank")}
           />
           <ProfileSettingsRow
-            label="Branches"
-            subtitle="Locations and pickup points"
+            label="Location"
+            subtitle="Address and map pin"
             icon="location-on"
-            onPress={comingSoon("Branches")}
+            onPress={() => router.push("/(business)/profile/location")}
           />
           <ProfileSettingsRow
-            label="Activity log"
-            subtitle="Recent changes"
-            icon="history"
-            onPress={comingSoon("Activity log")}
+            label="Categories"
+            subtitle="Which categories you belong to"
+            icon="category"
+            onPress={() => router.push("/(business)/profile/categories")}
+          />
+          <ProfileSettingsRow
+            label="Working hours"
+            subtitle="Open and close times"
+            icon="schedule"
+            onPress={() => router.push("/(business)/profile/hours")}
+          />
+        </ProfileSettingsCard>
+
+        <ProfileSectionTitle label="Workspace" />
+        <ProfileSettingsCard>
+          <ProfileSettingsRow
+            label="Team"
+            subtitle="Owners and employees"
+            icon="group"
+            onPress={() => router.push("/(business)/team")}
+          />
+          <ProfileSettingsRow
+            label="Reviews"
+            subtitle="What customers are saying"
+            icon="star-rate"
+            onPress={() => router.push("/(business)/reviews")}
+          />
+          <ProfileSettingsRow
+            label="Job openings"
+            subtitle="Post roles and hire"
+            icon="work-outline"
+            onPress={() => router.push("/(business)/jobs")}
           />
         </ProfileSettingsCard>
 
@@ -146,10 +171,7 @@ export function BusinessProfileScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: c.background.card, paddingHorizontal: 20 },
-  header: {
-    paddingTop: 4,
-    paddingBottom: 8,
-  },
+  header: { paddingTop: 4, paddingBottom: 8 },
   pageTitle: {
     fontFamily: FontFamily.bold,
     fontSize: 28,
