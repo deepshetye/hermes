@@ -1,11 +1,5 @@
-import { BusinessPlaceholderScreen } from "@/components/business-owner/business-placeholder-screen";
+import { ListingEditorScreen } from "@/components/business-owner/listing/listing-editor-screen";
 
 export default function BusinessListingRoute() {
-  return (
-    <BusinessPlaceholderScreen
-      title="Listing"
-      icon="inventory-2"
-      description="The product / service editor is coming soon."
-    />
-  );
+  return <ListingEditorScreen />;
 }

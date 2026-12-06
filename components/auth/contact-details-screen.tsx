@@ -45,14 +45,14 @@ export function ContactDetailsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const phoneInputRef = useRef<ComponentRef<typeof TextInput>>(null);
-  const { requestOtp } = useSession();
+  const { signInWithPhone } = useSession();
   const [phone, setPhone] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(true);
   const [sending, setSending] = useState(false);
 
   const digits = phone.replace(/\D/g, "").slice(0, PHONE_DIGIT_LEN);
 
-  const onSendCode = useCallback(async () => {
+  const onContinue = useCallback(async () => {
     if (digits.length !== PHONE_DIGIT_LEN) {
       Alert.alert(
         "Phone number",
@@ -62,20 +62,21 @@ export function ContactDetailsScreen() {
     }
     try {
       setSending(true);
-      const result = await requestOtp(digits);
-      if (__DEV__ && result.devOtp) {
-        Alert.alert("Dev OTP", `Use ${result.devOtp} to continue`);
+      const u = await signInWithPhone(digits);
+      if (u.firstName && u.lastName) {
+        router.replace("/(app)/(tabs)/home");
+      } else {
+        router.replace("/(auth)/name");
       }
-      router.push({ pathname: "/(auth)/otp", params: { phone: digits } });
     } catch (error) {
       Alert.alert(
-        "Unable to send OTP",
+        "Unable to sign in",
         error instanceof Error ? error.message : "Please try again.",
       );
     } finally {
       setSending(false);
     }
-  }, [digits, requestOtp, router]);
+  }, [digits, signInWithPhone, router]);
 
   const canSubmit =
     digits.length === PHONE_DIGIT_LEN && acceptedTerms && !sending;
@@ -110,8 +111,7 @@ export function ContactDetailsScreen() {
       >
         <Text style={styles.title}>What's your phone number?</Text>
         <Text style={styles.subtitle}>
-          We'll use this to verify your account and send you a verification
-          code.
+          We'll use this as your login. No password needed.
         </Text>
 
         <Pressable
@@ -178,7 +178,7 @@ export function ContactDetailsScreen() {
           ]}
         >
           <Pressable
-            onPress={onSendCode}
+            onPress={onContinue}
             disabled={!canSubmit}
             style={({ pressed }) => [
               styles.cta,
@@ -187,7 +187,7 @@ export function ContactDetailsScreen() {
             ]}
           >
             <Text style={styles.ctaLabel}>
-              {sending ? "Sending..." : "Send verification code"}
+              {sending ? "Signing in..." : "Continue"}
             </Text>
           </Pressable>
         </View>

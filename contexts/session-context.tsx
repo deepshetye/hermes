@@ -1,5 +1,4 @@
-import { useConvex, useQuery } from "convex/react";
-import { anyApi } from "convex/server";
+import type { Session } from "@supabase/supabase-js";
 import {
   createContext,
   useCallback,
@@ -10,11 +9,7 @@ import {
   type ReactNode,
 } from "react";
 
-import {
-  clearSessionToken,
-  readSessionToken,
-  saveSessionToken,
-} from "@/services/session-storage";
+import { supabase } from "@/lib/supabase";
 import { clearAppMode } from "@/services/app-mode-storage";
 
 export type SessionUser = {
@@ -26,149 +21,155 @@ export type SessionUser = {
 
 type SessionContextValue = {
   user: SessionUser | null;
-  /** Present when the user has a stored Convex session (for authenticated queries). */
+  /** Supabase access token — present while signed in. */
   sessionToken: string | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   isProfileComplete: boolean;
-  requestOtp: (phone: string) => Promise<{ devOtp?: string }>;
-  verifyOtp: (phone: string, code: string) => Promise<SessionUser>;
-  completeProfile: (profile: { firstName: string; lastName: string }) => Promise<SessionUser>;
+  /** No-code login: the phone number IS the account (dev stand-in, unverified). */
+  signInWithPhone: (phone: string) => Promise<SessionUser>;
+  completeProfile: (profile: {
+    firstName: string;
+    lastName: string;
+  }) => Promise<SessionUser>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
 };
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
+function str(v: unknown): string {
+  return typeof v === "string" ? v : "";
+}
+
+function userFromSession(session: Session | null): SessionUser | null {
+  if (!session?.user) return null;
+  const m = session.user.user_metadata ?? {};
+  return {
+    _id: session.user.id,
+    firstName: str(m.firstName),
+    lastName: str(m.lastName),
+    phone: str(m.phone),
+  };
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const convex = useConvex();
-  const [sessionToken, setSessionToken] = useState<string | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
   const [bootstrapped, setBootstrapped] = useState(false);
-  const [optimisticUser, setOptimisticUser] = useState<SessionUser | null>(null);
 
   useEffect(() => {
-    let active = true;
-    (async () => {
-      const saved = await readSessionToken();
-      if (!active) return;
-      setSessionToken(saved ?? null);
+    if (!supabase) {
       setBootstrapped(true);
-    })();
+      return;
+    }
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      setSession(data.session);
+      setBootstrapped(true);
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+    });
     return () => {
       active = false;
+      sub.subscription.unsubscribe();
     };
   }, []);
 
-  const viewer = useQuery(
-    anyApi.auth.viewer,
-    bootstrapped && sessionToken ? { token: sessionToken } : "skip",
-  );
-  const resolvedViewerUser: SessionUser | null = viewer
-    ? {
-        _id: String(viewer._id),
-        firstName: viewer.firstName,
-        lastName: viewer.lastName,
-        phone: viewer.phone,
+  const user = userFromSession(session);
+
+  const signInWithPhone = useCallback(
+    async (phone: string): Promise<SessionUser> => {
+      if (!supabase) throw new Error("Supabase is not configured yet.");
+      const normalized = phone.replace(/\D/g, "");
+      if (!normalized) throw new Error("Enter a valid phone number.");
+
+      // Deterministic credentials keyed off the phone — same number, same account.
+      const email = `${normalized}@phone.produx.app`;
+      const password = `produx:${normalized}:v1`;
+
+      const signIn = await supabase.auth.signInWithPassword({ email, password });
+      let next = signIn.data.session;
+
+      if (signIn.error) {
+        // First time for this number — create the account.
+        const signUp = await supabase.auth.signUp({
+          email,
+          password,
+          options: { data: { phone: normalized } },
+        });
+        if (signUp.error) throw signUp.error;
+        next = signUp.data.session;
+        if (!next) {
+          throw new Error(
+            "Disable “Confirm email” in Supabase Auth settings to allow instant sign-in.",
+          );
+        }
       }
-    : null;
-  const user = resolvedViewerUser ?? optimisticUser;
 
-  const requestOtp = useCallback(
-    async (phone: string) => {
-      const res = await convex.mutation(anyApi.auth.requestOtp, { phone });
-      return { devOtp: res.devOtp };
+      setSession(next);
+      const u = userFromSession(next);
+      if (!u) throw new Error("Sign-in failed. Please try again.");
+      return u;
     },
-    [convex],
-  );
-
-  const verifyOtp = useCallback(
-    async (phone: string, code: string) => {
-      const result = await convex.mutation(anyApi.auth.verifyOtp, { phone, code });
-      await saveSessionToken(result.token);
-      setSessionToken(result.token);
-      const nextUser = {
-        _id: String(result.user._id),
-        firstName: result.user.firstName,
-        lastName: result.user.lastName,
-        phone: result.user.phone,
-      };
-      setOptimisticUser(nextUser);
-      return nextUser;
-    },
-    [convex],
+    [],
   );
 
   const completeProfile = useCallback(
     async ({ firstName, lastName }: { firstName: string; lastName: string }) => {
-      if (!sessionToken) throw new Error("Missing session. Please sign in again.");
-      const result = await convex.mutation(anyApi.auth.updateProfile, {
-        token: sessionToken,
-        firstName,
-        lastName,
+      if (!supabase) throw new Error("Supabase is not configured yet.");
+      const { error } = await supabase.auth.updateUser({
+        data: { firstName, lastName },
       });
-      const nextUser = {
-        _id: String(result.user._id),
-        firstName: result.user.firstName,
-        lastName: result.user.lastName,
-        phone: result.user.phone,
-      };
-      setOptimisticUser(nextUser);
-      return nextUser;
+      if (error) throw error;
+      const { data } = await supabase.auth.getSession();
+      setSession(data.session);
+      const u = userFromSession(data.session);
+      if (!u) throw new Error("Could not update profile.");
+      return u;
     },
-    [convex, sessionToken],
+    [],
   );
 
   const signOut = useCallback(async () => {
-    try {
-      if (sessionToken) {
-        await convex.mutation(anyApi.auth.signOut, { token: sessionToken });
-      }
-    } finally {
-      await clearSessionToken();
-      setSessionToken(null);
-      setOptimisticUser(null);
-    }
-  }, [convex, sessionToken]);
+    if (supabase) await supabase.auth.signOut();
+    setSession(null);
+  }, []);
 
   const deleteAccount = useCallback(async () => {
-    if (!sessionToken) {
-      throw new Error("Missing session. Please sign in again.");
-    }
-    await convex.mutation(anyApi.auth.deleteAccount, { token: sessionToken });
-    await clearSessionToken();
+    // A client can't delete its own auth user (needs service_role). For now we
+    // sign out + clear local state; wire a real delete via an Edge Function later.
+    if (supabase) await supabase.auth.signOut();
     await clearAppMode();
-    setSessionToken(null);
-    setOptimisticUser(null);
-  }, [convex, sessionToken]);
+    setSession(null);
+  }, []);
 
-  const isLoading =
-    !bootstrapped ||
-    (sessionToken !== null && viewer === undefined && optimisticUser === null);
-  const isProfileComplete = Boolean(user?.firstName.trim() && user?.lastName.trim());
+  const isProfileComplete = Boolean(
+    user?.firstName.trim() && user?.lastName.trim(),
+  );
 
   const value = useMemo(
     () => ({
       user,
-      sessionToken,
-      isLoading,
+      sessionToken: session?.access_token ?? null,
+      isLoading: !bootstrapped,
       isAuthenticated: user !== null,
       isProfileComplete,
-      requestOtp,
-      verifyOtp,
+      signInWithPhone,
       completeProfile,
       signOut,
       deleteAccount,
     }),
     [
-      completeProfile,
-      deleteAccount,
-      isLoading,
-      isProfileComplete,
-      requestOtp,
-      sessionToken,
-      signOut,
       user,
-      verifyOtp,
+      session,
+      bootstrapped,
+      isProfileComplete,
+      signInWithPhone,
+      completeProfile,
+      signOut,
+      deleteAccount,
     ],
   );
 
@@ -178,7 +179,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 export function useSession() {
   const ctx = useContext(SessionContext);
   if (!ctx) {
-    throw new Error('useSession must be used within SessionProvider');
+    throw new Error("useSession must be used within SessionProvider");
   }
   return ctx;
 }

@@ -9,7 +9,6 @@ import 'react-native-reanimated';
 import { FontFamily, appFontSources } from '@/constants/fonts';
 import { ProduxThemeProvider, lightTheme } from '@/constants/theme';
 import { SessionProvider } from '@/contexts/session-context';
-import { AppConvexProvider } from '@/providers/convex-provider';
 import { ModalProvider } from '@/providers/modal-provider';
 
 SplashScreen.preventAutoHideAsync();
@@ -55,7 +54,6 @@ export default function RootLayout() {
   return (
     <ProduxThemeProvider>
     <ThemeProvider value={NAV_THEME}>
-      <AppConvexProvider>
         <SessionProvider>
           <ModalProvider>
             <Stack>
@@ -68,7 +66,6 @@ export default function RootLayout() {
           </ModalProvider>
           <StatusBar style="dark" />
         </SessionProvider>
-      </AppConvexProvider>
     </ThemeProvider>
     </ProduxThemeProvider>
   );

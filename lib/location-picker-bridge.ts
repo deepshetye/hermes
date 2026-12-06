@@ -7,12 +7,13 @@ type Resolve = (value: PickedLocation | null) => void;
 
 let pending: Resolve | null = null;
 
-/** Opens `/(app)/location-selector` and resolves with the chosen place, or `null` if dismissed. */
+/**
+ * Placeholder after the Convex removal — the location-selector screen used a
+ * Convex geocoding action and was removed. Resolves null (no location picked);
+ * wire this to a keyless geocoder (e.g. Photon) when the picker is rebuilt.
+ */
 export function pickLocation(): Promise<PickedLocation | null> {
-  return new Promise((resolve) => {
-    pending = resolve;
-    router.push("/(app)/location-selector");
-  });
+  return Promise.resolve(null);
 }
 
 export function submitLocationPick(hit: PlaceSearchHit) {

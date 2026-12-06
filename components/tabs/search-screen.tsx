@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ComponentRenderer, useHomeComponents } from "@/components/renderer";
 import { RollingHint } from "@/components/search/rolling-hint";
-import { type DiscoveryMode } from "@/components/tabs/search-discovery-sections";
+type DiscoveryMode = "business" | "consumer";
 import { FontFamily } from "@/constants/fonts";
 import { searchScreen as C } from "@/constants/theme";
 import { getCurrentLocationLabel } from "@/lib/current-location";
