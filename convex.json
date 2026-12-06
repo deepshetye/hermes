@@ -1,0 +1,6 @@
+{
+  "functions": "convex",
+  "codegen": {
+    "output": "convex/_generated"
+  }
+}

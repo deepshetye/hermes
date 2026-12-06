@@ -1,0 +1,89 @@
+{
+  "expo": {
+    "name": "Produx",
+    "slug": "Produx",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/appstore.png",
+    "scheme": "produx",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "icon": "./assets/images/appstore.png",
+      "supportsTablet": true,
+      "bundleIdentifier": "com.produx.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "Produx uses your camera to take photos of vehicles you list for rent.",
+        "NSPhotoLibraryUsageDescription": "Produx accesses your photo library so you can add vehicle images to listings."
+      }
+    },
+    "android": {
+      "icon": "./assets/images/playstore.png",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/playstore.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.CAMERA",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.CAMERA",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "package": "com.produx.app"
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/playstore.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/playstore.png",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFFFF",
+          "dark": {
+            "backgroundColor": "#FFFFFF"
+          }
+        }
+      ],
+      "@react-native-community/datetimepicker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow Produx to use your location to place your branch on the map."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Produx to access your photos to add vehicle images.",
+          "cameraPermission": "Allow Produx to use your camera to take vehicle photos."
+        }
+      ],
+      "expo-video",
+      "./plugins/with-native-app-icons"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "48d6bd4d-ead8-41f5-84fc-bcca9600d17f"
+      }
+    }
+  }
+}
