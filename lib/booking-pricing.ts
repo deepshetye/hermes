@@ -1,4 +1,4 @@
-import type { StoredBookingOffer } from "@/components/rentalhost/booking-config";
+import type { StoredBookingOffer } from "@/components/business-owner/booking-config";
 
 const HOUR_MS = 3_600_000;
 const HOURS_PER_DAY = 24;

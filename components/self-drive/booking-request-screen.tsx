@@ -342,7 +342,7 @@ export function BookingRequestScreen({
           onPress={() => {
             if (isOwnVehicle) {
               router.push({
-                pathname: "/(rentalhost)/vehicle/[vehicleId]",
+                pathname: "/(business)/vehicle/[vehicleId]",
                 params: { vehicleId: car.id },
               });
               return;

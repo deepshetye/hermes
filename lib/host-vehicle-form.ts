@@ -1,15 +1,15 @@
 import {
   createEmptyVehiclePhotos,
   MAX_VEHICLE_PHOTOS,
-} from "@/components/rentalhost/vehicle-photo-slots";
+} from "@/components/business-owner/vehicle-photo-slots";
 import {
   createInitialBookingOffers,
   hydrateBookingOffersFromDetails,
   type BookingOffersState,
   type StoredBookingOffer,
-} from "@/components/rentalhost/booking-config";
-import type { VehicleAdditionalSettings } from "@/components/rentalhost/vehicle-additional-settings-step";
-import type { BranchLocationValue } from "@/components/rentalhost/branch-location-map-picker";
+} from "@/components/business-owner/booking-config";
+import type { VehicleAdditionalSettings } from "@/components/business-owner/vehicle-additional-settings-step";
+import type { BranchLocationValue } from "@/components/business-owner/branch-location-map-picker";
 import type {
   BikeVehicleTypeId,
   CarBodyTypeId,

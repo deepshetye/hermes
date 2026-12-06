@@ -1,18 +1,19 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-export type AppMode = "rider" | "host";
+export type AppMode = "rider" | "business";
 
 const APP_MODE_KEY = "produx_app_mode";
 
 export function appModeHomeHref(mode: AppMode) {
-  return mode === "host"
-    ? "/(rentalhost)/(tabs)/dashboard"
+  return mode === "business"
+    ? "/(business)/(tabs)/dashboard"
     : "/(app)/(tabs)/home";
 }
 
 export async function readAppMode(): Promise<AppMode> {
   const stored = await AsyncStorage.getItem(APP_MODE_KEY);
-  return stored === "host" ? "host" : "rider";
+  // "host" is the legacy value from before the business-owner-mode rename.
+  return stored === "business" || stored === "host" ? "business" : "rider";
 }
 
 export async function saveAppMode(mode: AppMode) {

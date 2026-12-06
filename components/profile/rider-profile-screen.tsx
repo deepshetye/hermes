@@ -48,10 +48,10 @@ export function RiderProfileScreen() {
         <ProfileSectionTitle label="Mode" />
         <ProfileSettingsCard>
           <ProfileSettingsRow
-            label="Become Rental Host"
-            subtitle="List your vehicles and manage bookings."
-            icon="directions-car"
-            onPress={() => void switchAppMode("host")}
+            label="Become a Business Owner"
+            subtitle="List products & services and manage orders."
+            icon="storefront"
+            onPress={() => void switchAppMode("business")}
           />
         </ProfileSettingsCard>
 

@@ -10,7 +10,7 @@ export function buildCoHostInviteMessage({
   return (
     `Hi! ${inviterName} invited you to manage vehicles on Produx for ${orgName}.\n\n` +
     `1. Download Produx and sign up with this phone number\n` +
-    `2. Switch to Rental Host mode in Profile\n` +
+    `2. Switch to Business Owner mode in Profile\n` +
     `3. Your co-host access will appear automatically\n\n` +
     `Produx — book or list vehicles in one app.`
   );

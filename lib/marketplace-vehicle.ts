@@ -1,4 +1,4 @@
-import type { StoredBookingOffer } from "@/components/rentalhost/booking-config";
+import type { StoredBookingOffer } from "@/components/business-owner/booking-config";
 import {
   BIKE_VEHICLE_TYPE_OPTIONS,
   CAR_BODY_TYPE_OPTIONS,

@@ -555,7 +555,7 @@ export function SelfDriveCarDetailScreen({
             void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             if (isOwnVehicle) {
               router.push({
-                pathname: "/(rentalhost)/vehicle/[vehicleId]",
+                pathname: "/(business)/vehicle/[vehicleId]",
                 params: { vehicleId: car.id },
               });
               return;

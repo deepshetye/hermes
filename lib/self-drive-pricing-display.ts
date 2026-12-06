@@ -2,7 +2,7 @@ import {
   BOOKING_TYPE_CATALOG,
   type BookingTypeId,
   type StoredBookingOffer,
-} from "@/components/rentalhost/booking-config";
+} from "@/components/business-owner/booking-config";
 import type {
   MarketplaceSlabPackage,
   MarketplaceVehicle,
