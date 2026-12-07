@@ -1,15 +1,23 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { Tabs } from "expo-router";
+import { Redirect, Tabs } from "expo-router";
 import { type ComponentProps } from "react";
 import { StyleSheet } from "react-native";
 
 import { HapticTab } from "@/components/haptic-tab";
 import { FontFamily } from "@/constants/fonts";
 import { useTheme } from "@/constants/theme";
+import { useMyBusiness } from "@/lib/business";
 
 export default function BusinessTabLayout() {
   const { theme } = useTheme();
   const c = theme.colors;
+  const { business, loading } = useMyBusiness();
+
+  // No business connected (or still a draft) → run the setup flow first.
+  if (loading) return null;
+  if (!business || business.status !== "active") {
+    return <Redirect href="/(business)/setup" />;
+  }
 
   return (
     <Tabs

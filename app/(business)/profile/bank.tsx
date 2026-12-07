@@ -1,11 +1,5 @@
-import { BusinessPlaceholderScreen } from "@/components/business-owner/business-placeholder-screen";
+import { BusinessBankScreen } from "@/components/business-owner/settings/bank-screen";
 
 export default function BusinessBankRoute() {
-  return (
-    <BusinessPlaceholderScreen
-      title="Bank details"
-      icon="account-balance"
-      description="Payout account, UPI and IFSC for settlements."
-    />
-  );
+  return <BusinessBankScreen />;
 }

@@ -1,11 +1,5 @@
-import { BusinessPlaceholderScreen } from "@/components/business-owner/business-placeholder-screen";
+import { BusinessHoursScreen } from "@/components/business-owner/settings/hours-screen";
 
 export default function BusinessHoursRoute() {
-  return (
-    <BusinessPlaceholderScreen
-      title="Working hours"
-      icon="schedule"
-      description="Set open and close times for each day."
-    />
-  );
+  return <BusinessHoursScreen />;
 }

@@ -1,6 +1,6 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useRef, useState, type ComponentRef } from "react";
 import {
   Alert,
   KeyboardAvoidingView,
@@ -33,24 +33,11 @@ export function NameOnboardingScreen() {
   const router = useRouter();
   const { completeProfile } = useSession();
   const insets = useSafeAreaInsets();
-  const { phone: phoneParam } = useLocalSearchParams<{
-    phone?: string | string[];
-  }>();
-  const phoneDigits = useMemo(() => {
-    const raw = Array.isArray(phoneParam) ? phoneParam[0] : phoneParam;
-    return typeof raw === "string" ? raw.replace(/\D/g, "") : "";
-  }, [phoneParam]);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [saving, setSaving] = useState(false);
   const firstNameRef = useRef<ComponentRef<typeof TextInput>>(null);
   const lastNameRef = useRef<ComponentRef<typeof TextInput>>(null);
-
-  useEffect(() => {
-    if (phoneDigits.length !== 10) {
-      router.replace("/(auth)/sign-in");
-    }
-  }, [phoneDigits, router]);
 
   const onBack = useCallback(() => {
     router.back();
@@ -85,10 +72,6 @@ export function NameOnboardingScreen() {
       return () => cancelAnimationFrame(raf);
     }, []),
   );
-
-  if (phoneDigits.length !== 10) {
-    return null;
-  }
 
   return (
     <View

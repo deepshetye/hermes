@@ -11,6 +11,7 @@ import {
 import { FontFamily } from "@/constants/fonts";
 import { lightColors as c } from "@/constants/theme";
 import { useSession } from "@/contexts/session-context";
+import { useMyBusiness } from "@/lib/business";
 import { switchAppMode } from "@/lib/switch-app-mode";
 import { openSupportWhatsApp } from "@/lib/open-support-whatsapp";
 
@@ -33,9 +34,9 @@ function orgCodeFromUserId(id: string | undefined) {
 export function BusinessProfileScreen() {
   const insets = useSafeAreaInsets();
   const { user, signOut } = useSession();
+  const { business } = useMyBusiness();
 
-  const businessName =
-    `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim() || "Your business";
+  const businessName = business?.name || "Your business";
   const avatar = initials(businessName);
   const orgCode = useMemo(() => orgCodeFromUserId(user?._id), [user?._id]);
 
@@ -131,12 +132,6 @@ export function BusinessProfileScreen() {
             subtitle="What customers are saying"
             icon="star-rate"
             onPress={() => router.push("/(business)/reviews")}
-          />
-          <ProfileSettingsRow
-            label="Job openings"
-            subtitle="Post roles and hire"
-            icon="work-outline"
-            onPress={() => router.push("/(business)/jobs")}
           />
         </ProfileSettingsCard>
 

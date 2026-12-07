@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { FontFamily } from "@/constants/fonts";
 import { lightColors as c } from "@/constants/theme";
-import { useSession } from "@/contexts/session-context";
+import { useMyBusiness } from "@/lib/business";
 
 const comingSoon = (label: string) => () =>
   Alert.alert(label, "This will be available soon.");
@@ -53,9 +53,8 @@ function QuickAction({
 
 export function BusinessDashboardScreen() {
   const insets = useSafeAreaInsets();
-  const { user } = useSession();
-  const businessName =
-    `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim() || "Your business";
+  const { business } = useMyBusiness();
+  const businessName = business?.name || "Your business";
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>

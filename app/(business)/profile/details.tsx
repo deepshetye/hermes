@@ -1,11 +1,5 @@
-import { BusinessPlaceholderScreen } from "@/components/business-owner/business-placeholder-screen";
+import { BusinessDetailsScreen } from "@/components/business-owner/settings/details-screen";
 
 export default function BusinessDetailsRoute() {
-  return (
-    <BusinessPlaceholderScreen
-      title="Business details"
-      icon="store"
-      description="Name, logo, contact, GST, delivery and keywords."
-    />
-  );
+  return <BusinessDetailsScreen />;
 }

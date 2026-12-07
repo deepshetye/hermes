@@ -11,6 +11,7 @@ export default function BusinessGroupLayout() {
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="setup" />
       <Stack.Screen name="privacy" options={{ headerShown: false }} />
       <Stack.Screen name="legal" options={{ headerShown: false }} />
     </Stack>

@@ -1,10 +1,12 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as ImagePicker from "expo-image-picker";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ComponentRef, type ReactNode, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   Switch,
@@ -198,6 +200,7 @@ function PickerSheet({
 }) {
   const insets = useSafeAreaInsets();
   const [query, setQuery] = useState("");
+  const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return options;
@@ -210,52 +213,297 @@ function PickerSheet({
       transparent
       animationType="slide"
       onRequestClose={onClose}
+      onShow={() => {
+        setQuery("");
+        if (searchable) setTimeout(() => searchRef.current?.focus(), 80);
+      }}
     >
-      <Pressable style={styles.backdrop} onPress={onClose} />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 8 }]}>
-        <View style={styles.sheetHandle} />
-        <View style={styles.sheetHeader}>
-          <Text style={styles.sheetTitle}>{title}</Text>
-          <Pressable onPress={onClose} hitSlop={8}>
-            <MaterialIcons name="close" size={22} color={c.text.secondary} />
-          </Pressable>
+      <KeyboardAvoidingView
+        style={styles.sheetOverlay}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + 8 }]}>
+          <View style={styles.sheetHandle} />
+          <View style={styles.sheetHeader}>
+            <Text style={styles.sheetTitle}>{title}</Text>
+            <Pressable onPress={onClose} hitSlop={8}>
+              <MaterialIcons name="close" size={22} color={c.text.secondary} />
+            </Pressable>
+          </View>
+          {searchable ? (
+            <View style={styles.searchWrap}>
+              <MaterialIcons name="search" size={18} color={c.text.tertiary} />
+              <TextInput
+                ref={searchRef}
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Search…"
+                placeholderTextColor={c.text.placeholder}
+                style={styles.searchInput}
+              />
+            </View>
+          ) : null}
+          <FlatList
+            data={filtered}
+            keyExtractor={(o) => o.value}
+            keyboardShouldPersistTaps="handled"
+            style={styles.sheetList}
+            renderItem={({ item }) => {
+              const active = item.value === value;
+              return (
+                <Pressable style={styles.optionRow} onPress={() => onSelect(item.value)}>
+                  <Text style={[styles.optionText, active && styles.optionTextOn]}>
+                    {item.label}
+                  </Text>
+                  {active ? (
+                    <MaterialIcons name="check" size={20} color={c.brand.primary} />
+                  ) : null}
+                </Pressable>
+              );
+            }}
+            ListEmptyComponent={
+              <Text style={styles.noResults}>
+                {options.length === 0 ? "Nothing here yet" : "No matches"}
+              </Text>
+            }
+          />
         </View>
-        {searchable ? (
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+// ---- tree select (nested categories) ---------------------------------------
+
+export type TreeNode = { id: string; name: string; parentId: string | null };
+
+export function TreeSelectField({
+  nodes,
+  value,
+  onChange,
+  placeholder = "Choose…",
+  sheetTitle,
+}: {
+  nodes: TreeNode[];
+  value: string | null;
+  onChange: (id: string) => void;
+  placeholder?: string;
+  sheetTitle?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const selectedName = value
+    ? nodes.find((n) => n.id === value)?.name ?? ""
+    : "";
+  return (
+    <>
+      <Pressable style={styles.select} onPress={() => setOpen(true)}>
+        <Text
+          style={[styles.selectText, !selectedName && styles.selectPlaceholder]}
+          numberOfLines={1}
+        >
+          {selectedName || placeholder}
+        </Text>
+        <MaterialIcons name="expand-more" size={20} color={c.text.tertiary} />
+      </Pressable>
+      <TreeSheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        title={sheetTitle ?? placeholder}
+        nodes={nodes}
+        value={value}
+        onSelect={(id) => {
+          onChange(id);
+          setOpen(false);
+        }}
+      />
+    </>
+  );
+}
+
+function TreeSheet({
+  visible,
+  onClose,
+  title,
+  nodes,
+  value,
+  onSelect,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  title: string;
+  nodes: TreeNode[];
+  value: string | null;
+  onSelect: (id: string) => void;
+}) {
+  const insets = useSafeAreaInsets();
+  const [stack, setStack] = useState<string[]>([]);
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
+
+  const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
+  const childrenOf = useMemo(() => {
+    const m = new Map<string | null, TreeNode[]>();
+    for (const n of nodes) {
+      const arr = m.get(n.parentId) ?? [];
+      arr.push(n);
+      m.set(n.parentId, arr);
+    }
+    for (const arr of m.values()) arr.sort((a, b) => a.name.localeCompare(b.name));
+    return m;
+  }, [nodes]);
+
+  const hasChildren = (id: string) => (childrenOf.get(id)?.length ?? 0) > 0;
+  const currentParentId = stack.length ? stack[stack.length - 1] : null;
+  const parentNode = currentParentId ? byId.get(currentParentId) : undefined;
+  const level = childrenOf.get(currentParentId) ?? [];
+
+  const q = query.trim().toLowerCase();
+  const searchHits = q
+    ? nodes.filter((n) => n.name.toLowerCase().includes(q))
+    : null;
+
+  const pathOf = (id: string) => {
+    const parts: string[] = [];
+    let cur: TreeNode | undefined = byId.get(id);
+    while (cur) {
+      parts.unshift(cur.name);
+      cur = cur.parentId ? byId.get(cur.parentId) : undefined;
+    }
+    return parts.join(" › ");
+  };
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+      onShow={() => {
+        setStack([]);
+        setQuery("");
+        setTimeout(() => searchRef.current?.focus(), 80);
+      }}
+    >
+      <KeyboardAvoidingView
+        style={styles.sheetOverlay}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + 8 }]}>
+          <View style={styles.sheetHandle} />
+          <View style={styles.sheetHeader}>
+            <Text style={styles.sheetTitle}>{title}</Text>
+            <Pressable onPress={onClose} hitSlop={8}>
+              <MaterialIcons name="close" size={22} color={c.text.secondary} />
+            </Pressable>
+          </View>
+
           <View style={styles.searchWrap}>
             <MaterialIcons name="search" size={18} color={c.text.tertiary} />
             <TextInput
+              ref={searchRef}
               value={query}
               onChangeText={setQuery}
-              placeholder="Search…"
+              placeholder="Search categories…"
               placeholderTextColor={c.text.placeholder}
               style={styles.searchInput}
-              autoFocus
             />
           </View>
-        ) : null}
-        <FlatList
-          data={filtered}
-          keyExtractor={(o) => o.value}
-          keyboardShouldPersistTaps="handled"
-          style={styles.sheetList}
-          renderItem={({ item }) => {
-            const active = item.value === value;
-            return (
-              <Pressable style={styles.optionRow} onPress={() => onSelect(item.value)}>
-                <Text style={[styles.optionText, active && styles.optionTextOn]}>
-                  {item.label}
-                </Text>
-                {active ? (
-                  <MaterialIcons name="check" size={20} color={c.brand.primary} />
-                ) : null}
-              </Pressable>
-            );
-          }}
-          ListEmptyComponent={
-            <Text style={styles.noResults}>No matches</Text>
-          }
-        />
-      </View>
+
+          {searchHits ? (
+            <FlatList
+              data={searchHits}
+              keyExtractor={(n) => n.id}
+              keyboardShouldPersistTaps="handled"
+              style={styles.sheetList}
+              renderItem={({ item }) => (
+                <Pressable style={styles.optionRow} onPress={() => onSelect(item.id)}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text
+                      style={[styles.optionText, item.id === value && styles.optionTextOn]}
+                    >
+                      {item.name}
+                    </Text>
+                    {item.parentId ? (
+                      <Text style={styles.treePath} numberOfLines={1}>
+                        {pathOf(item.id)}
+                      </Text>
+                    ) : null}
+                  </View>
+                  {item.id === value ? (
+                    <MaterialIcons name="check" size={20} color={c.brand.primary} />
+                  ) : null}
+                </Pressable>
+              )}
+              ListEmptyComponent={<Text style={styles.noResults}>No matches</Text>}
+            />
+          ) : (
+            <>
+              {parentNode ? (
+                <View style={styles.treeNav}>
+                  <Pressable
+                    style={styles.treeBack}
+                    onPress={() => setStack((s) => s.slice(0, -1))}
+                  >
+                    <MaterialIcons
+                      name="chevron-left"
+                      size={20}
+                      color={c.text.secondary}
+                    />
+                    <Text style={styles.treeBackText} numberOfLines={1}>
+                      {parentNode.name}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    style={styles.treeUse}
+                    onPress={() => onSelect(parentNode.id)}
+                  >
+                    <Text style={styles.treeUseText}>Use this</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+              <FlatList
+                data={level}
+                keyExtractor={(n) => n.id}
+                keyboardShouldPersistTaps="handled"
+                style={styles.sheetList}
+                renderItem={({ item }) => {
+                  const kids = hasChildren(item.id);
+                  const active = item.id === value;
+                  return (
+                    <Pressable
+                      style={styles.optionRow}
+                      onPress={() =>
+                        kids ? setStack((s) => [...s, item.id]) : onSelect(item.id)
+                      }
+                    >
+                      <Text
+                        style={[styles.optionText, active && styles.optionTextOn]}
+                        numberOfLines={1}
+                      >
+                        {item.name}
+                      </Text>
+                      {kids ? (
+                        <MaterialIcons
+                          name="chevron-right"
+                          size={20}
+                          color={c.text.tertiary}
+                        />
+                      ) : active ? (
+                        <MaterialIcons name="check" size={20} color={c.brand.primary} />
+                      ) : null}
+                    </Pressable>
+                  );
+                }}
+                ListEmptyComponent={
+                  <Text style={styles.noResults}>Nothing here yet</Text>
+                }
+              />
+            </>
+          )}
+        </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -476,12 +724,12 @@ const styles = StyleSheet.create({
   selectText: { flex: 1, fontFamily: FontFamily.medium, fontSize: 15, color: c.text.primary },
   selectPlaceholder: { color: c.text.placeholder },
 
-  backdrop: { flex: 1, backgroundColor: c.background.overlay },
+  sheetOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+    backgroundColor: c.background.overlay,
+  },
   sheet: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
     maxHeight: "80%",
     backgroundColor: c.background.card,
     borderTopLeftRadius: 22,
@@ -520,7 +768,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: c.text.primary,
   },
-  sheetList: { flexGrow: 0 },
+  sheetList: { flexGrow: 0, flexShrink: 1 },
   optionRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -536,6 +784,38 @@ const styles = StyleSheet.create({
     paddingVertical: 24,
     fontFamily: FontFamily.medium,
     color: c.text.tertiary,
+  },
+  treePath: {
+    fontFamily: FontFamily.regular,
+    fontSize: 12,
+    color: c.text.tertiary,
+    marginTop: 2,
+  },
+  treeNav: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: c.border.default,
+  },
+  treeBack: { flexDirection: "row", alignItems: "center", flex: 1, minWidth: 0 },
+  treeBackText: {
+    fontFamily: FontFamily.semiBold,
+    fontSize: 14,
+    color: c.text.secondary,
+  },
+  treeUse: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: c.brand.accentLight,
+  },
+  treeUseText: {
+    fontFamily: FontFamily.semiBold,
+    fontSize: 13,
+    color: c.brand.primary,
   },
 
   toggleRow: { flexDirection: "row", alignItems: "center" },
